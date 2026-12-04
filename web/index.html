@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cortei</title>
+<style>
+/* Layout: barra de status fixa no topo, abas, conteúdo em painéis. Tema escuro de ilha de edição, acento âmbar. */
+:root{
+  --bg:#111419; --panel:#191d25; --panel2:#20252f; --line:#2c3341;
+  --ink:#e8ebf0; --muted:#97a0b0; --accent:#f2b236; --accent-ink:#241800;
+  --ok:#3fbf86; --bad:#ef5a48; --warn:#f2b236;
+  --f:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:ui-monospace,"DejaVu Sans Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f)}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 20px}
+.brand{font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px}
+.tally{width:11px;height:11px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px #ef5a4840}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:#3fbf8650}.pill.bad{color:var(--bad);border-color:#ef5a4850}.pill.on{color:var(--accent);border-color:#f2b23650}
+nav{display:flex;gap:4px;padding:0 14px;overflow-x:auto}
+nav button{background:none;border:0;color:var(--muted);font:600 14px var(--f);padding:10px 12px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.sel{color:var(--ink);border-bottom-color:var(--accent)}
+main{max-width:1150px;margin:0 auto;padding:22px 20px 60px}
+h1{font-size:26px;margin:0 0 4px} .lede{color:var(--muted);margin:0 0 18px}
+h2{font-size:17px;margin:0 0 10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+label.l{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 6px}
+input[type=text],input[type=number],input[type=time],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px;font:14px var(--f)}
+textarea{resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:9px;padding:11px 18px;font:700 14px var(--f);cursor:pointer}
+.btn.g{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn.r{background:#ef5a4822;color:var(--bad);border:1px solid #ef5a4855}
+.btn.s{padding:7px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 14px;font:600 14px var(--f);cursor:pointer}
+.chip.sel{border-color:var(--accent);background:#f2b2361f}
+.hint{color:var(--muted);font-size:13px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.on{border-color:var(--accent);color:var(--ink)}
+.log{background:#0b0d11;border:1px solid var(--line);border-radius:10px;font:12.5px/1.5 var(--mono);color:#cfd5df;padding:12px;height:300px;overflow:auto;white-space:pre-wrap}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.st{font-size:12px;padding:4px 10px;border-radius:20px;background:var(--panel2);color:var(--muted)}
+.st.on{background:#f2b23633;color:var(--accent)}.st.done{background:#3fbf8626;color:var(--ok)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card .th{aspect-ratio:9/16;max-height:340px;background:#000 center/cover no-repeat;position:relative;cursor:pointer}
+.card .th span{position:absolute;left:8px;top:8px;background:#000b;color:#fff;font:600 11px var(--mono);padding:2px 7px;border-radius:6px}
+.card .bd{padding:10px 12px;display:grid;gap:8px}
+.card .nm{font:600 12px var(--mono);color:var(--muted);word-break:break-all}
+.card textarea{font-size:13px;padding:8px}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi h3{margin:0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi b{display:block;font-size:26px;margin:6px 0;font-variant-numeric:tabular-nums}
+.kpi p{margin:0;font-size:13px;color:var(--muted)}
+.meter{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:14px 0 6px}
+.meter i{display:block;height:100%;background:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)} th{font-size:12px;color:var(--muted);text-transform:uppercase}
+.tbl{overflow-x:auto}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;max-width:min(420px,92vw)}
+dialog video{width:100%;max-height:75vh;border-radius:8px;background:#000}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20}
+.toast.bad{background:var(--bad);color:#fff}
+.switch{display:flex;gap:8px;align-items:center;cursor:pointer}
+.count{font:700 11px var(--mono);background:var(--accent);color:var(--accent-ink);border-radius:20px;padding:1px 7px;margin-left:4px}
+summary{cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><span class="tally"></span>Cortei</div>
+    <div class="pills" id="pills"></div>
+  </div>
+  <nav id="tabs">
+    <button data-v="criar" class="sel">Criar cortes</button>
+    <button data-v="revisao">Revisão <span class="count" id="revCount" hidden></span></button>
+    <button data-v="fila">Fila</button>
+    <button data-v="postados">Postados</button>
+    <button data-v="auto">Automático</button>
+    <button data-v="gastos">Gastos</button>
+    <button data-v="ajustes">Ajustes</button>
+  </nav>
+</header>
+
+<main>
+<!-- CRIAR -->
+<section id="v-criar">
+  <h1>Criar cortes</h1>
+  <p class="lede">Cole um link ou envie um arquivo. O Cortei baixa, transcreve e separa os trechos no fim das frases. Você revisa e ele monta no modelo da conta.</p>
+  <div class="grid2">
+    <div class="panel">
+      <label class="l" for="origem">Link do vídeo</label>
+      <input type="text" id="origem" placeholder="https://www.youtube.com/watch?v=...">
+      <label class="l">ou arquivo do computador</label>
+      <div class="drop" id="drop">Arraste um vídeo aqui ou clique para escolher<input type="file" id="arq" accept="video/*" hidden></div>
+      <p class="hint" id="arqInfo" hidden></p>
+
+      <label class="l">Quantidade de cortes</label>
+      <div class="chips" id="qtd">
+        <button class="chip" data-n="5">5</button><button class="chip" data-n="10">10</button>
+        <button class="chip" data-n="20">20</button><button class="chip sel" data-n="40">40</button>
+        <button class="chip" data-n="60">60</button>
+      </div>
+      <label class="l" for="qtdNum">ou digite a quantidade</label>
+      <input type="number" id="qtdNum" min="1" max="200" value="40">
+      <p class="hint" id="qtdHint"></p>
+      <label class="l">Duração de cada corte</label>
+      <div class="chips" id="dur">
+        <button class="chip" data-n="30">30s</button><button class="chip sel" data-n="60">60s</button><button class="chip" data-n="90">90s</button>
+      </div>
+      <label class="l">Trecho do vídeo (opcional)</label>
+      <div class="row"><input type="text" id="de" placeholder="de 10:00" style="flex:1"><input type="text" id="ate" placeholder="até 50:00" style="flex:1"></div>
+      <label class="l" for="genero">Gênero do filme</label>
+      <select id="genero"></select>
+      <label class="l">Emoji do título (vai no fim da barra de cima)</label>
+      <div class="chips" id="emojis"></div>
+      <input type="text" id="emoji" maxlength="8" placeholder="ou cole outro emoji aqui" style="margin-top:8px">
+      <label class="l" for="tags">Hashtags</label>
+      <input type="text" id="tags" placeholder="#zumbi #apocalipse">
+      <p class="hint" id="tagsHint">Se você colocar menos de 6, o Cortei completa com as do gênero e as fixas da conta.</p>
+      <label class="l">Modo série</label>
+      <label class="switch"><input type="checkbox" id="serie"> Cortar o filme em partes em ordem (PARTE 1, PARTE 2…) com um título só</label>
+      <details style="margin-top:12px"><summary class="hint">Opções avançadas</summary>
+        <label class="switch" style="margin-top:8px"><input type="checkbox" id="usaIa"> Usar IA para escolher os trechos (custa centavos)</label>
+        <label class="switch" style="margin-top:8px"><input type="checkbox" id="qualquerIdioma"> Aceitar vídeo que não esteja em português</label>
+      </details>
+      <div class="row" style="margin-top:16px">
+        <button class="btn" id="btnCriar">Preparar cortes</button>
+      </div>
+      <p class="hint">Depois de preparar, você revisa título, emoji e hashtags de cada corte na aba Revisão e só então o Cortei monta os vídeos.</p>
+    </div>
+    <div class="panel">
+      <h2>Andamento</h2>
+      <div class="steps" id="steps"></div>
+      <div class="log" id="logCriar">Nada rodando ainda.</div>
+      <p class="hint">No seu PC, transcrever 1 hora de vídeo leva uns 15 a 30 min (só na primeira vez). Cada corte leva ~2 min.</p>
+    </div>
+  </div>
+</section>
+
+<!-- REVISÃO -->
+<section id="v-revisao" hidden>
+  <h1>Revisão</h1>
+  <p class="lede">Reescreva os títulos no estilo que conta a cena, ajuste emoji e hashtags e clique em Montar vídeos.</p>
+  <div class="row" style="margin-bottom:14px"><label class="l" for="rascSel" style="margin:0">Rascunho</label><select id="rascSel" style="max-width:520px"></select></div>
+  <div id="revVazio" class="empty">Nenhum rascunho para revisar. Prepare cortes na aba Criar cortes.</div>
+  <div id="revBox" hidden>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="row" style="justify-content:space-between"><h2 id="revTitulo" style="margin:0"></h2><span class="hint" id="revInfo"></span></div>
+      <div id="revSerie" hidden>
+        <label class="l" for="tituloSerie">Título da série (vale para todas as partes)</label>
+        <input type="text" id="tituloSerie" placeholder="ELE NÃO SABIA QUE ERA UMA ARMADILHA">
+        <p class="hint">Cada vídeo sai como "PARTE 1 · SEU TÍTULO 😱", "PARTE 2 · …".</p>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn g s" id="revAplicarEmoji">Usar o mesmo emoji em todos</button>
+        <button class="btn g s" id="revAplicarTags">Usar as mesmas hashtags em todos</button>
+      </div>
+    </div>
+    <div class="cards" id="revCards"></div>
+    <div class="panel row" style="margin-top:16px;justify-content:space-between">
+      <span class="hint" id="revConta"></span>
+      <div class="row"><button class="btn r s" id="revApagar">Descartar rascunho</button><button class="btn g" id="revSalvar">Salvar</button><button class="btn" id="revMontar">Montar vídeos</button></div>
+    </div>
+    <div class="panel" id="revLogBox" hidden style="margin-top:16px"><h2>Montando</h2><div class="log" id="logMontar" style="height:220px"></div></div>
+  </div>
+</section>
+
+<!-- FILA -->
+<section id="v-fila" hidden>
+  <h1>Fila de postagem</h1>
+  <p class="lede">Postados em ordem, de cima para baixo. Edite a legenda e as hashtags antes de postar.</p>
+  <div class="panel row" style="margin-bottom:16px;justify-content:space-between">
+    <span class="hint" id="filaInfo"></span>
+    <div class="row">
+      <button class="btn g" id="btnEnsaio">Ensaio (não publica)</button>
+      <button class="btn" id="btnPostar">Postar o próximo agora</button>
+    </div>
+  </div>
+  <div class="panel" id="postLogBox" hidden style="margin-bottom:16px"><h2>Postagem</h2><div class="log" id="logPost" style="height:200px"></div></div>
+  <div class="cards" id="cardsFila"></div>
+</section>
+
+<!-- POSTADOS -->
+<section id="v-postados" hidden>
+  <h1>Postados</h1>
+  <p class="lede">Últimos vídeos publicados e os que falharam.</p>
+  <h2>Publicados</h2><div class="cards" id="cardsPost"></div>
+  <h2 style="margin-top:24px">Com erro</h2><div class="cards" id="cardsErro"></div>
+</section>
+
+<!-- AUTOMÁTICO -->
+<section id="v-auto" hidden>
+  <h1>Modo automático</h1>
+  <p class="lede">Com o celular no cabo, o bot posta a fila sozinho nos horários definidos, com intervalos sorteados.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h2 id="autoTitulo">Desligado</h2>
+      <p class="hint" id="autoInfo"></p>
+      <div class="row" style="margin:12px 0"><button class="btn" id="btnAutoOn">Ligar</button><button class="btn r" id="btnAutoOff">Desligar</button></div>
+      <label class="l">Como postar</label>
+      <div class="chips" id="modo">
+        <button class="chip" data-m="sequencia">Um atrás do outro</button>
+        <button class="chip" data-m="horarios">Espalhado em horários</button>
+      </div>
+      <p class="hint" id="modoHint"></p>
+
+      <label class="l">Máximo de posts por dia</label>
+      <div class="chips" id="maxPosts">
+        <button class="chip" data-n="5">5</button><button class="chip" data-n="10">10</button>
+        <button class="chip" data-n="20">20</button><button class="chip" data-n="40">40</button>
+        <button class="chip" data-n="0">Toda a fila</button>
+      </div>
+      <label class="l" for="c_posts">ou digite (0 = sem limite)</label><input type="number" id="c_posts" min="0" max="200">
+
+      <div id="boxSeq">
+        <label class="l">Tempo entre um post e outro</label>
+        <div class="chips" id="seqInt">
+          <button class="chip" data-s="60">1 min</button><button class="chip" data-s="120">2 min</button>
+          <button class="chip" data-s="300">5 min</button><button class="chip" data-s="600">10 min</button>
+        </div>
+        <label class="l" for="c_seq">ou em segundos</label><input type="number" id="c_seq" min="30">
+      </div>
+
+      <div id="boxHor">
+        <div class="row"><div style="flex:1"><label class="l" for="c_ini">Das</label><input type="time" id="c_ini"></div>
+        <div style="flex:1"><label class="l" for="c_fim">Até</label><input type="time" id="c_fim"></div></div>
+        <div class="row"><div style="flex:1"><label class="l" for="c_int">Intervalo mínimo (min)</label><input type="number" id="c_int" min="5"></div>
+        <div style="flex:1"><label class="l" for="c_var">Variação (± min)</label><input type="number" id="c_var" min="0"></div></div>
+      </div>
+      <label class="l">Privacidade</label>
+      <div class="chips" id="priv"><button class="chip" data-p="privado">Privado (teste)</button><button class="chip" data-p="publico">Público</button></div>
+      <div style="margin-top:16px"><button class="btn g" id="btnSalvarAuto">Salvar</button></div>
+    </div>
+    <div class="panel"><h2>Registro do bot</h2><div class="log" id="logBot" style="height:430px"></div></div>
+  </div>
+</section>
+
+<!-- GASTOS -->
+<section id="v-gastos" hidden>
+  <h1>Gastos com IA</h1>
+  <p class="lede">Tokens reais cobrados em cada vídeo. Ao chegar no limite do mês, o Cortei para de usar a IA.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="meter"><i id="meter" style="width:0"></i></div><p class="hint" id="meterInfo"></p>
+  <div class="panel tbl" style="margin-top:16px"><table><thead><tr><th>Quando</th><th>Vídeo</th><th>Cortes</th><th>Entrada</th><th>Saída</th><th>Custo</th></tr></thead><tbody id="tGastos"></tbody></table></div>
+</section>
+
+<!-- AJUSTES -->
+<section id="v-ajustes" hidden>
+  <h1>Ajustes</h1>
+  <div class="grid2">
+    <div class="panel">
+      <h2>Conta e modelo</h2>
+      <label class="l" for="a_conta">Nome da conta</label><input type="text" id="a_conta">
+      <label class="l" for="a_arroba">@ que aparece no vídeo</label><input type="text" id="a_arroba">
+      <label class="l" for="a_tags">Hashtags fixas da conta</label><input type="text" id="a_tags" placeholder="#filmes #telacut">
+      <label class="l">Cor da legenda</label>
+      <div class="chips" id="cor"><button class="chip" data-c="amarelo">Amarelo</button><button class="chip" data-c="branco">Branco</button><button class="chip" data-c="verde">Verde</button></div>
+      <label class="l">Tamanho da cena no vídeo</label>
+      <div class="chips" id="prop"><button class="chip" data-p="1:1">Quadrada (padrão)</button><button class="chip" data-p="4:5">Maior (4:5)</button><button class="chip" data-p="4:3">Menor (4:3)</button></div>
+      <p class="hint">As tarjas pretas do filme são removidas automaticamente. Vale para os próximos cortes criados.</p>
+      <label class="l">Logo</label>
+      <div class="row"><img id="logoImg" src="/assets/logo.png" alt="Logo" style="width:64px;height:64px;border-radius:50%;object-fit:cover;background:#000">
+      <input type="file" id="logoArq" accept="image/*"></div>
+    </div>
+    <div class="panel">
+      <h2>IA e limites</h2>
+      <label class="l" for="a_limite">Limite de gasto por mês (US$)</label><input type="number" id="a_limite" step="0.5" min="0">
+      <label class="l" for="a_maxin">Máx. tokens de entrada por vídeo</label><input type="number" id="a_maxin" step="1000">
+      <label class="l" for="a_maxout">Máx. tokens de saída por vídeo</label><input type="number" id="a_maxout" step="500">
+      <label class="l" for="a_dolar">Dólar (R$)</label><input type="number" id="a_dolar" step="0.05">
+      <label class="l" for="a_whisper">Precisão da transcrição</label>
+      <select id="a_whisper"><option value="tiny">Rápida (tiny)</option><option value="base">Normal (base)</option><option value="small">Melhor, mais lenta (small)</option></select>
+      <p class="hint">A chave da IA fica no seu PC (variável ANTHROPIC_API_KEY), não nesta tela.</p>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h2>Hashtags por gênero</h2>
+    <p class="hint">Usadas para completar até 6 hashtags quando você colocar menos no formulário.</p>
+    <div class="tbl"><table><thead><tr><th>Gênero</th><th>Hashtags</th></tr></thead><tbody id="tGeneros"></tbody></table></div>
+  </div>
+  <div style="margin-top:16px"><button class="btn" id="btnSalvarAjustes">Salvar ajustes</button></div>
+</section>
+</main>
+
+<dialog id="dlg"><video id="dlgVid" controls playsinline></video><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn g s" id="dlgFechar">Fechar</button></div></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let tt; function toast(m,bad){const t=$("#toast");t.textContent=m;t.className="toast"+(bad?" bad":"");t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
+async function api(url,opt={}){
+  const r=await fetch(url,{headers:opt.body&&!(opt.body instanceof FormData)?{"Content-Type":"application/json"}:{},...opt});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.detail||("Erro "+r.status));
+  return j;
+}
+function chipGroup(sel,attr,cb){$$(sel+" .chip").forEach(c=>c.onclick=()=>{$$(sel+" .chip").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");cb&&cb(c.dataset[attr])})}
+function chipVal(sel,attr){return $(sel+" .chip.sel")?.dataset[attr]}
+function chipSet(sel,attr,v){$$(sel+" .chip").forEach(c=>c.classList.toggle("sel",c.dataset[attr]==String(v)))}
+
+/* ---- abas ---- */
+const views=["criar","revisao","fila","postados","auto","gastos","ajustes"];
+function show(v){if(!views.includes(v))v="criar";$$("#tabs button").forEach(b=>b.classList.toggle("sel",b.dataset.v===v));views.forEach(x=>$("#v-"+x).hidden=x!==v);
+  ({revisao:carregarRevisao,fila:carregarFila,postados:carregarPostados,auto:carregarAuto,gastos:carregarGastos,ajustes:carregarAjustes}[v]||(()=>{}))();}
+$$("#tabs button").forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+
+/* ---- status ---- */
+let STATUS={};
+async function status(){
+  try{STATUS=await api("/api/status")}catch{ $("#pills").innerHTML='<span class="pill bad">Servidor desligado</span>';return}
+  const c=STATUS.celular, f=STATUS.fila;
+  $("#pills").innerHTML=
+    `<span class="pill ${c.conectado?"ok":"bad"}">${c.conectado?"Celular conectado":"Celular: "+esc(c.detalhe)}</span>`+
+    `<span class="pill ${STATUS.automatico?"on":""}">Automático ${STATUS.automatico?"ligado":"desligado"}</span>`+
+    `<span class="pill">Fila ${f.prontos} · hoje ${STATUS.postados_hoje}/${STATUS.posts_por_dia||"∞"}</span>`+
+    `<span class="pill ${STATUS.privacidade==="publico"?"on":""}">${STATUS.conta} · ${STATUS.privacidade}</span>`;
+}
+setInterval(status,5000); status();
+
+/* ---- criar ---- */
+chipGroup("#qtd","n",n=>{$("#qtdNum").value=n;dicaQtd()}); chipGroup("#dur","n",dicaQtd);
+$("#qtdNum").oninput=()=>{chipSet("#qtd","n",$("#qtdNum").value);dicaQtd()};
+function dicaQtd(){
+  const q=+$("#qtdNum").value||0, d=+chipVal("#dur","n")||60;
+  const min=Math.ceil(q*d/60*1.3);
+  $("#qtdHint").textContent=q?`${q} cortes de ${d}s precisam de um vídeo de origem com pelo menos ~${min} min de fala. Se o vídeo for menor, ele cria o máximo que couber. Renderizar leva ~${Math.round(q*2/60*10)/10} h no seu PC.`:"";
+}
+dicaQtd();
+let arquivoPath=null;
+const drop=$("#drop"), arq=$("#arq");
+drop.onclick=()=>arq.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("on")}; drop.ondragleave=()=>drop.classList.remove("on");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("on");if(e.dataTransfer.files[0])enviarArquivo(e.dataTransfer.files[0])};
+arq.onchange=()=>arq.files[0]&&enviarArquivo(arq.files[0]);
+async function enviarArquivo(f){
+  const fd=new FormData(); fd.append("arquivo",f);
+  $("#arqInfo").hidden=false; $("#arqInfo").textContent=`Enviando ${f.name} (${(f.size/1e6).toFixed(0)} MB)...`;
+  try{const r=await api("/api/upload",{method:"POST",body:fd}); arquivoPath=r.caminho; $("#origem").value="";
+      $("#arqInfo").textContent=`Arquivo pronto: ${r.nome}`; }catch(e){$("#arqInfo").textContent="Falhou: "+e.message}
+}
+$("#origem").oninput=()=>{if($("#origem").value.trim()){arquivoPath=null;$("#arqInfo").hidden=true}};
+
+const ETAPAS=[["Baixando","Baix"],["Transcrevendo","Transcrev"],["Escolhendo cortes","Escolhendo"],["Revisar","RASCUNHO:"]];
+function desenharEtapas(log){
+  const txt=log.join("\n"); let atual=-1;
+  ETAPAS.forEach(([,k],i)=>{if(txt.includes(k))atual=i});
+  $("#steps").innerHTML=ETAPAS.map(([n],i)=>`<span class="st ${i<atual||(i===atual&&i===ETAPAS.length-1)?"done":i===atual?"on":""}">${n}</span>`).join("");
+}
+async function acompanhar(jid,box,onFim){
+  const tick=async()=>{
+    let j; try{j=await api("/api/jobs/"+jid)}catch{return}
+    box.textContent=j.log.join("\n")||"Começando..."; box.scrollTop=box.scrollHeight;
+    if(box.id==="logCriar")desenharEtapas(j.log);
+    if(j.status==="ok"||j.status==="erro"){onFim&&onFim(j);return}
+    setTimeout(tick,2000);
+  }; tick();
+}
+const EMOJIS=["😱","😂","💔","🔥","👀","🧟","😨","😳","🤯","😭","❤️","🎬","💀","⚠️","🍿","🤣"];
+let GEN={generos:[],hashtags:{},fixas:""};
+async function carregarGeneros(){
+  try{GEN=await api("/api/generos")}catch{return}
+  const sel=$("#genero"); const atual=sel.value;
+  sel.innerHTML=GEN.generos.map(g=>`<option value="${esc(g)}">${esc(g[0].toUpperCase()+g.slice(1))}</option>`).join("");
+  if(atual)sel.value=atual;
+  previaTags();
+}
+$("#emojis").innerHTML=EMOJIS.map(e=>`<button class="chip" data-e="${e}" type="button">${e}</button>`).join("");
+chipGroup("#emojis","e",e=>$("#emoji").value=e);
+$("#emoji").oninput=()=>chipSet("#emojis","e",$("#emoji").value.trim());
+let tagsTimer;
+async function previaTags(){
+  clearTimeout(tagsTimer);
+  tagsTimer=setTimeout(async()=>{
+    try{const r=await api("/api/hashtags/completar",{method:"POST",body:JSON.stringify({hashtags:$("#tags").value,genero:$("#genero").value})});
+      $("#tagsHint").textContent="Vai sair assim: "+r.hashtags;}catch{}
+  },300);
+}
+$("#tags").oninput=previaTags; $("#genero").onchange=previaTags;
+carregarGeneros();
+
+async function criar(){
+  const origem=arquivoPath||$("#origem").value.trim();
+  if(!origem){toast("Cole um link ou envie um arquivo.",1);return}
+  $("#btnCriar").disabled=true;
+  try{
+    const r=await api("/api/criar",{method:"POST",body:JSON.stringify({origem,quantidade:Math.max(1,+$("#qtdNum").value||+chipVal("#qtd","n")),duracao:+chipVal("#dur","n"),
+      sem_ia:!$("#usaIa").checked,de:$("#de").value.trim()||null,ate:$("#ate").value.trim()||null,
+      genero:$("#genero").value,emoji:$("#emoji").value.trim(),hashtags:$("#tags").value,serie:$("#serie").checked,qualquer_idioma:$("#qualquerIdioma").checked})});
+    $("#logCriar").textContent="Na fila..."; $("#steps").innerHTML="";
+    acompanhar(r.job,$("#logCriar"),j=>{
+      $("#btnCriar").disabled=false;
+      const m=j.log.join("\n").match(/RASCUNHO: ([\w-]+)/);
+      if(j.status==="ok"&&m){toast("Cortes prontos para revisar!");RASC_ATUAL=m[1];location.hash="revisao";contarRascunhos()}
+      else if(j.status==="erro")toast("Deu erro. Veja o andamento.",1);
+    });
+  }catch(e){toast(e.message,1);$("#btnCriar").disabled=false}
+}
+$("#btnCriar").onclick=()=>criar();
+
+/* ---- revisão ---- */
+let RASC_ATUAL=null, RASC=null;
+async function contarRascunhos(){
+  try{const l=await api("/api/rascunhos");const n=l.filter(r=>r.status==="revisar").length;
+    $("#revCount").textContent=n;$("#revCount").hidden=!n;return l}catch{return []}
+}
+async function carregarRevisao(){
+  const lista=(await contarRascunhos()).filter(r=>r.status==="revisar");
+  $("#revVazio").hidden=!!lista.length; $("#revBox").hidden=!lista.length;
+  $("#rascSel").innerHTML=lista.map(r=>`<option value="${r.id}">${esc(r.titulo_video)} · ${r.cortes} cortes · ${r.criado.slice(5,16).replace("T"," ")}</option>`).join("");
+  if(!lista.length)return;
+  if(!lista.some(r=>r.id===RASC_ATUAL))RASC_ATUAL=lista[0].id;
+  $("#rascSel").value=RASC_ATUAL; abrirRascunho(RASC_ATUAL);
+}
+$("#rascSel").onchange=()=>{RASC_ATUAL=$("#rascSel").value;abrirRascunho(RASC_ATUAL)};
+function tituloPrevia(c){
+  const base=RASC.serie?`PARTE ${c.parte} · ${($("#tituloSerie").value||c.sugestao).toUpperCase()}`:(c.titulo||c.sugestao).toUpperCase();
+  return base+(c.emoji?" "+c.emoji:"");
+}
+async function abrirRascunho(id){
+  RASC=await api("/api/rascunhos/"+id);
+  $("#revTitulo").textContent=RASC.titulo_video;
+  $("#revInfo").textContent=`${RASC.genero} · ${RASC.cortes.length} cortes${RASC.serie?" · série":""}`;
+  $("#revSerie").hidden=!RASC.serie; $("#tituloSerie").value=RASC.titulo_serie||"";
+  $("#revCards").innerHTML=RASC.cortes.map(c=>`<article class="card" data-n="${c.n}">
+    <div class="th" style="aspect-ratio:16/9;max-height:none;background-image:url('/api/rascunhos/${id}/frame/${c.n}')"><span>#${c.n} · ${Math.round(c.fim-c.inicio)}s</span></div>
+    <div class="bd">
+      <label class="switch"><input type="checkbox" data-k="incluir" ${c.incluir!==false?"checked":""}> Incluir</label>
+      <div class="hint" title="${esc(c.fala)}">Fala: “${esc(c.fala.slice(0,110))}${c.fala.length>110?"…":""}”</div>
+      ${RASC.serie?"":`<input type="text" data-k="titulo" value="${esc(c.titulo)}" placeholder="${esc(c.sugestao)}">`}
+      <div class="row"><input type="text" data-k="emoji" value="${esc(c.emoji)}" maxlength="8" style="width:70px;flex:none" placeholder="emoji"><span class="hint" data-prev style="flex:1"></span></div>
+      <input type="text" data-k="hashtags" value="${esc(c.hashtags)}">
+      <textarea rows="2" data-k="descricao" placeholder="Descrição do post">${esc(c.descricao)}</textarea>
+    </div></article>`).join("");
+  $$("#revCards .card").forEach(card=>{
+    const c=RASC.cortes.find(x=>x.n==card.dataset.n);
+    const att=()=>{card.querySelectorAll("[data-k]").forEach(i=>c[i.dataset.k]=i.type==="checkbox"?i.checked:i.value);
+      card.querySelector("[data-prev]").textContent=tituloPrevia(c); card.style.opacity=c.incluir===false?.5:1;};
+    card.querySelectorAll("[data-k]").forEach(i=>i.oninput=i.onchange=att); att();
+  });
+  contarConta();
+}
+$("#tituloSerie").oninput=()=>{ $$("#revCards .card").forEach(card=>{const c=RASC.cortes.find(x=>x.n==card.dataset.n);card.querySelector("[data-prev]").textContent=tituloPrevia(c)}) };
+function contarConta(){const n=RASC.cortes.filter(c=>c.incluir!==false).length;$("#revConta").textContent=`${n} de ${RASC.cortes.length} cortes serão montados.`}
+$("#revCards").addEventListener("change",contarConta);
+function copiarParaTodos(k){
+  const primeiro=$("#revCards .card [data-k='"+k+"']"); if(!primeiro)return;
+  $$("#revCards .card [data-k='"+k+"']").forEach(i=>{i.value=primeiro.value;i.dispatchEvent(new Event("input"))});
+  toast("Aplicado em todos os cortes");
+}
+$("#revAplicarEmoji").onclick=()=>copiarParaTodos("emoji");
+$("#revAplicarTags").onclick=()=>copiarParaTodos("hashtags");
+async function salvarRascunho(silencioso){
+  await api("/api/rascunhos/"+RASC.id,{method:"PUT",body:JSON.stringify({titulo_serie:$("#tituloSerie").value.trim().toUpperCase(),cortes:RASC.cortes})});
+  if(!silencioso)toast("Rascunho salvo");
+}
+$("#revSalvar").onclick=()=>salvarRascunho();
+$("#revMontar").onclick=async()=>{
+  if(RASC.serie&&!$("#tituloSerie").value.trim()){toast("Escreva o título da série antes de montar.",1);return}
+  try{
+    await salvarRascunho(true);
+    const r=await api(`/api/rascunhos/${RASC.id}/montar`,{method:"POST"});
+    $("#revLogBox").hidden=false; $("#revMontar").disabled=true;
+    acompanhar(r.job,$("#logMontar"),j=>{$("#revMontar").disabled=false;
+      if(j.status==="ok"){toast("Vídeos montados! Veja na aba Fila.");status();carregarRevisao()}else toast("Deu erro ao montar. Veja o registro.",1)});
+  }catch(e){toast(e.message,1)}
+};
+$("#revApagar").onclick=async()=>{const b=$("#revApagar");
+  if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Confirmar?";setTimeout(()=>{b.dataset.confirm="";b.textContent="Descartar rascunho"},3000);return}
+  await api("/api/rascunhos/"+RASC.id,{method:"DELETE"});toast("Rascunho descartado");RASC_ATUAL=null;carregarRevisao()};
+contarRascunhos();
+
+/* ---- fila ---- */
+function abrirVideo(pasta,nome){$("#dlgVid").src=`/media/${pasta}/${encodeURIComponent(nome)}`;$("#dlg").showModal()}
+$("#dlgFechar").onclick=()=>{$("#dlgVid").pause();$("#dlg").close()};
+function card(v,pasta,i){
+  const edit=pasta==="prontos";
+  return `<article class="card" data-n="${esc(v.nome)}">
+    <div class="th" style="background-image:url('/thumb/${pasta}/${encodeURIComponent(v.nome)}')" data-play><span>${edit?"#"+(i+1):v.criado.replace("T"," ").slice(5)}</span></div>
+    <div class="bd"><div class="nm">${esc(v.nome)} · ${v.mb} MB</div>
+    ${edit?`<textarea rows="2" data-leg placeholder="Legenda">${esc(v.legenda)}</textarea>
+      <input type="text" data-tags value="${esc(v.hashtags)}" placeholder="#hashtags">
+      <div class="row"><button class="btn g s" data-save>Salvar</button><button class="btn r s" data-del>Apagar</button></div>`
+     :`<div class="hint">${esc(v.legenda)} ${esc(v.hashtags)}</div>
+      <div class="row"><button class="btn g s" data-back>Voltar para a fila</button><button class="btn r s" data-del>Apagar</button></div>`}
+    </div></article>`;
+}
+function ligarCards(box,pasta,recarregar){
+  box.querySelectorAll(".card").forEach(c=>{
+    const n=c.dataset.n;
+    c.querySelector("[data-play]").onclick=()=>abrirVideo(pasta,n);
+    c.querySelector("[data-save]")?.addEventListener("click",async()=>{
+      try{await api(`/api/videos/prontos/${encodeURIComponent(n)}`,{method:"PUT",body:JSON.stringify({legenda:c.querySelector("[data-leg]").value,hashtags:c.querySelector("[data-tags]").value})});toast("Legenda salva")}catch(e){toast(e.message,1)}});
+    c.querySelector("[data-back]")?.addEventListener("click",async()=>{await api(`/api/videos/${pasta}/${encodeURIComponent(n)}/voltar`,{method:"POST"});toast("Voltou para a fila");recarregar()});
+    const del=c.querySelector("[data-del]");
+    del.onclick=async()=>{
+      if(del.dataset.confirm!=="1"){del.dataset.confirm="1";del.textContent="Confirmar?";setTimeout(()=>{del.dataset.confirm="";del.textContent="Apagar"},3000);return}
+      await api(`/api/videos/${pasta}/${encodeURIComponent(n)}`,{method:"DELETE"});toast("Apagado");recarregar();status()};
+  });
+}
+async function carregarFila(){
+  const vs=await api("/api/videos/prontos");
+  $("#filaInfo").textContent=vs.length?`${vs.length} vídeo(s) esperando. O próximo é o #1.`:"";
+  $("#cardsFila").innerHTML=vs.length?vs.map((v,i)=>card(v,"prontos",i)).join(""):'<div class="empty">A fila está vazia. Crie cortes na aba Criar cortes.</div>';
+  ligarCards($("#cardsFila"),"prontos",carregarFila);
+}
+async function postar(ensaio){
+  try{
+    const r=await api("/api/postar",{method:"POST",body:JSON.stringify({ensaio})});
+    $("#postLogBox").hidden=false;$("#btnPostar").disabled=$("#btnEnsaio").disabled=true;
+    acompanhar(r.job,$("#logPost"),j=>{$("#btnPostar").disabled=$("#btnEnsaio").disabled=false;
+      toast(j.status==="ok"?(ensaio?"Ensaio terminou sem publicar.":"Publicado!"):"Falhou. Veja o registro.",j.status!=="ok");carregarFila();status()});
+  }catch(e){toast(e.message,1)}
+}
+$("#btnEnsaio").onclick=()=>postar(true);
+$("#btnPostar").onclick=()=>{const b=$("#btnPostar");
+  if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent=`Confirmar (${STATUS.privacidade})`;setTimeout(()=>{b.dataset.confirm="";b.textContent="Postar o próximo agora"},4000);return}
+  b.dataset.confirm="";b.textContent="Postar o próximo agora";postar(false)};
+
+async function carregarPostados(){
+  const p=await api("/api/videos/postados"), e=await api("/api/videos/erro");
+  $("#cardsPost").innerHTML=p.length?p.map(v=>card(v,"postados")).join(""):'<div class="empty">Nada publicado ainda.</div>';
+  $("#cardsErro").innerHTML=e.length?e.map(v=>card(v,"erro")).join(""):'<div class="empty">Nenhum erro.</div>';
+  ligarCards($("#cardsPost"),"postados",carregarPostados); ligarCards($("#cardsErro"),"erro",carregarPostados);
+}
+
+/* ---- automático ---- */
+chipGroup("#priv","p");
+function modoUI(m){
+  $("#boxSeq").hidden=m!=="sequencia"; $("#boxHor").hidden=m==="sequencia";
+  $("#modoHint").textContent=m==="sequencia"
+    ?"Posta a fila em sequência, com o tempo escolhido entre um e outro, a qualquer hora, até bater o máximo do dia."
+    :"Espalha os posts ao longo do dia, dentro do horário escolhido, com intervalos sorteados.";
+}
+chipGroup("#modo","m",modoUI);
+chipGroup("#maxPosts","n",n=>$("#c_posts").value=n);
+$("#c_posts").oninput=()=>chipSet("#maxPosts","n",$("#c_posts").value);
+chipGroup("#seqInt","s",s=>$("#c_seq").value=s);
+$("#c_seq").oninput=()=>chipSet("#seqInt","s",$("#c_seq").value);
+let logTimer;
+async function carregarAuto(){
+  const c=await api("/api/config");
+  const modo=c.modo_postagem||"sequencia";
+  chipSet("#modo","m",modo); modoUI(modo);
+  $("#c_posts").value=c.posts_por_dia; chipSet("#maxPosts","n",c.posts_por_dia);
+  $("#c_seq").value=c.intervalo_sequencia_seg||60; chipSet("#seqInt","s",c.intervalo_sequencia_seg||60);
+  $("#c_ini").value=c.janela_inicio;$("#c_fim").value=c.janela_fim;
+  $("#c_int").value=c.intervalo_minimo_min;$("#c_var").value=c.variacao_min;chipSet("#priv","p",c.privacidade);
+  atualizarAuto(); clearInterval(logTimer); logTimer=setInterval(()=>{if(!$("#v-auto").hidden)atualizarAuto()},5000);
+}
+async function atualizarAuto(){
+  await status();
+  $("#autoTitulo").textContent=STATUS.automatico?"Ligado":"Desligado";
+  $("#autoInfo").textContent=STATUS.automatico?`Rodando desde ${STATUS.automatico_desde.replace("T"," ")}. Pode minimizar esta janela.`:"O bot não está postando.";
+  $("#btnAutoOn").disabled=STATUS.automatico; $("#btnAutoOff").disabled=!STATUS.automatico;
+  const l=await api("/api/log?linhas=150"); const box=$("#logBot");
+  box.textContent=l.linhas.join("\n")||"Sem registros ainda."; box.scrollTop=box.scrollHeight;
+}
+$("#btnAutoOn").onclick=async()=>{try{await api("/api/automatico/iniciar",{method:"POST"});toast("Automático ligado");atualizarAuto()}catch(e){toast(e.message,1)}};
+$("#btnAutoOff").onclick=async()=>{await api("/api/automatico/parar",{method:"POST"});toast("Automático desligado");atualizarAuto()};
+$("#btnSalvarAuto").onclick=async()=>{
+  await api("/api/config",{method:"PUT",body:JSON.stringify({modo_postagem:chipVal("#modo","m"),intervalo_sequencia_seg:Math.max(30,+$("#c_seq").value||60),
+    posts_por_dia:Math.max(0,+$("#c_posts").value||0),janela_inicio:$("#c_ini").value,janela_fim:$("#c_fim").value,
+    intervalo_minimo_min:+$("#c_int").value,variacao_min:+$("#c_var").value,privacidade:chipVal("#priv","p")})});
+  toast("Salvo. O bot usa os novos valores no próximo post.");status()};
+
+/* ---- gastos ---- */
+const brl=(usd,d)=>{const v=usd*d;return "R$ "+(v>=0.1||v===0?v.toFixed(2):v.toFixed(4)).replace(".",",")};
+async function carregarGastos(){
+  const g=await api("/api/gastos"), d=g.dolar;
+  const k=(t,x)=>`<div class="panel kpi"><h3>${t}</h3><b>${brl(x.usd,d)}</b><p>${x.chamadas} vídeo(s) · ${x.cortes} cortes<br>${(x.entrada+x.saida).toLocaleString("pt-BR")} tokens</p></div>`;
+  $("#kpis").innerHTML=k("Hoje",g.hoje)+k("Este mês",g.mes)+k("Total",g.total)+
+    `<div class="panel kpi"><h3>Restante no mês</h3><b>${brl(g.restante_usd,d)}</b><p>limite ${brl(g.limite_usd,d)}</p></div>`;
+  const pct=g.limite_usd?Math.min(100,g.mes.usd/g.limite_usd*100):0;
+  $("#meter").style.width=pct+"%"; $("#meter").style.background=pct>80?"var(--bad)":"var(--accent)";
+  $("#meterInfo").textContent=`${pct.toFixed(1)}% do limite do mês usado`;
+  $("#tGastos").innerHTML=g.ultimos.length?g.ultimos.map(r=>`<tr><td>${r.quando.slice(5,16).replace("T"," ")}</td><td>${esc(r.video)}</td><td>${r.cortes}</td><td>${r.tokens_entrada.toLocaleString("pt-BR")}</td><td>${r.tokens_saida.toLocaleString("pt-BR")}</td><td>${brl(r.usd,d)}</td></tr>`).join(""):'<tr><td colspan="6" class="hint">Nenhum gasto ainda. Ele aparece aqui quando você criar cortes com IA.</td></tr>';
+}
+
+/* ---- ajustes ---- */
+chipGroup("#cor","c"); chipGroup("#prop","p");
+async function carregarAjustes(){
+  const c=await api("/api/config");
+  $("#a_conta").value=c.conta;$("#a_arroba").value=c.criacao.arroba;$("#a_tags").value=c.hashtags_padrao;chipSet("#cor","c",c.criacao.cor_legenda);chipSet("#prop","p",c.criacao.proporcao_cena||"1:1");
+  $("#a_limite").value=c.orcamento.limite_mensal_usd;$("#a_maxin").value=c.orcamento.max_tokens_entrada_por_video;
+  $("#a_maxout").value=c.orcamento.max_tokens_saida_por_video;$("#a_dolar").value=c.orcamento.dolar_em_reais;$("#a_whisper").value=c.criacao.whisper_modelo;
+  $("#logoImg").src="/assets/logo.png?"+Date.now();
+  await carregarGeneros();
+  $("#tGeneros").innerHTML=GEN.generos.map(g=>`<tr><td>${esc(g)}</td><td><input type="text" data-g="${esc(g)}" value="${esc(GEN.hashtags[g]||"")}"></td></tr>`).join("");
+}
+$("#logoArq").onchange=async()=>{const f=$("#logoArq").files[0];if(!f)return;const fd=new FormData();fd.append("arquivo",f);
+  try{await api("/api/logo",{method:"POST",body:fd});$("#logoImg").src="/assets/logo.png?"+Date.now();toast("Logo trocada")}catch(e){toast(e.message,1)}};
+$("#btnSalvarAjustes").onclick=async()=>{
+  await api("/api/config",{method:"PUT",body:JSON.stringify({conta:$("#a_conta").value,hashtags_padrao:$("#a_tags").value,
+    hashtags_por_genero:Object.fromEntries($$("#tGeneros [data-g]").map(i=>[i.dataset.g,i.value.trim()])),
+    criacao:{arroba:$("#a_arroba").value,cor_legenda:chipVal("#cor","c"),proporcao_cena:chipVal("#prop","p")||"1:1",whisper_modelo:$("#a_whisper").value},
+    orcamento:{limite_mensal_usd:+$("#a_limite").value,max_tokens_entrada_por_video:+$("#a_maxin").value,max_tokens_saida_por_video:+$("#a_maxout").value,dolar_em_reais:+$("#a_dolar").value}})});
+  toast("Ajustes salvos");status()};
+
+show(location.hash.slice(1));
+</script>
+</body>
+</html>

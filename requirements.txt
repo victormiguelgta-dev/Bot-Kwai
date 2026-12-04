@@ -1,0 +1,9 @@
+uiautomator2
+yt-dlp
+faster-whisper
+numpy
+pillow
+anthropic
+fastapi
+uvicorn
+python-multipart
